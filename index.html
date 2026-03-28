@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>+Track — Панель модерации</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4a90e2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            margin: 100px auto;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .login-card h1 {
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .login-card input {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .login-card button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4a90e2, #2a5298);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .error {
+            color: #e74c3c;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .moderation-panel {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #1e3c72;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #4a90e2;
+        }
+
+        .track-item {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+
+        .track-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .track-info {
+            flex: 1;
+        }
+
+        .track-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1e3c72;
+        }
+
+        .track-artist {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .track-meta {
+            color: #999;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .track-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-approve {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-approve:hover {
+            background: #2ecc71;
+        }
+
+        .btn-reject {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-reject:hover {
+            background: #c0392b;
+        }
+
+        .btn-play {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-play:hover {
+            background: #2980b9;
+        }
+
+        .reject-reason {
+            margin-top: 10px;
+            display: none;
+            width: 100%;
+        }
+
+        .reject-reason input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 70%;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 15px;
+            color: #999;
+        }
+
+        .logout-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .track-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .reject-reason input {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="loginForm" class="login-card">
+        <h1>🎵 +TRACK</h1>
+        <p>Панель модерации</p>
+        <input type="password" id="passwordInput" placeholder="Введите пароль" autocomplete="off">
+        <button onclick="checkPassword()">Войти</button>
+        <div id="errorMsg" class="error">Неверный пароль!</div>
+    </div>
+
+    <div id="moderationPanel" class="moderation-panel">
+        <div class="header">
+            <h1>🎵 +TRACK — Панель модерации</h1>
+            <p>Управление треками, ожидающими проверки</p>
+            <button class="logout-btn" onclick="logout()">🚪 Выйти</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCount">0</div>
+                <div>ожидают проверки</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="approvedCount">0</div>
+                <div>одобрено</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="rejectedCount">0</div>
+                <div>отклонено</div>
+            </div>
+        </div>
+
+        <div id="tracksList"></div>
+    </div>
+</div>
+
+<script>
+    const MODERATION_PASSWORD = "060510";
+    let tracks = [];
+
+    function loadTracks() {
+        const saved = localStorage.getItem('plustrack_tracks');
+        if (saved) {
+            tracks = JSON.parse(saved);
+        } else {
+            tracks = [
+                {
+                    id: "track_001",
+                    title: "Новый трек",
+                    artist: "Исполнитель",
+                    genre: "Рок",
+                    username: "user123",
+                    uploadDate: new Date().toISOString(),
+                    status: "pending",
+                    filePath: "track.mp3"
+                },
+                {
+                    id: "track_002",
+                    title: "Летний вечер",
+                    artist: "Анна",
+                    genre: "Поп",
+                    username: "anna_music",
+                    uploadDate: new Date().toISOString(),
+                    status: "pending",
+                    filePath: "track2.mp3"
+                }
+            ];
+            saveTracks();
+        }
+        updateStats();
+        renderTracks();
+    }
+    
+    function saveTracks() {
+        localStorage.setItem('plustrack_tracks', JSON.stringify(tracks));
+    }
+    
+    function updateStats() {
+        const pending = tracks.filter(t => t.status === 'pending').length;
+        const approved = tracks.filter(t => t.status === 'approved').length;
+        const rejected = tracks.filter(t => t.status === 'rejected').length;
+        
+        document.getElementById('pendingCount').textContent = pending;
+        document.getElementById('approvedCount').textContent = approved;
+        document.getElementById('rejectedCount').textContent = rejected;
+    }
+    
+    function approveTrack(trackId) {
+        const track = tracks.find(t => t.id === trackId);
+        if (track) {
+            track.status = 'approved';
+            saveTracks();
+            updateStats();
+            renderTracks();
+            showNotification(`✅ Трек "${track.title}" одобрен!`, 'success');
+        }
+    }
+    
+    function rejectTrack(trackId, reason) {
+        const track = tracks.find(t => t.id === trackId);
+        if (track) {
+            track.status = 'rejected';
+            track.rejectReason = reason;
+            saveTracks();
+            updateStats();
+            renderTracks();
+            showNotification(`❌ Трек "${track.title}" отклонен\nПричина: ${reason}`, 'error');
+        }
+    }
+    
+    function showRejectForm(trackId) {
+        const form = document.getElementById(`reject-form-${trackId}`);
+        if (form) {
+            form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+    }
+    
+    function submitReject(trackId) {
+        const input = document.getElementById(`reject-reason-${trackId}`);
+        const reason = input.value.trim();
+        if (reason) {
+            rejectTrack(trackId, reason);
+        } else {
+            alert('Пожалуйста, укажите причину отклонения');
+        }
+    }
+    
+    function playTrack(trackId) {
+        const track = tracks.find(t => t.id === trackId);
+        if (track) {
+            alert(`🎵 Воспроизведение:\n${track.title}\n${track.artist}`);
+        }
+    }
+    
+    function renderTracks() {
+        const container = document.getElementById('tracksList');
+        const pendingTracks = tracks.filter(t => t.status === 'pending');
+        
+        if (pendingTracks.length === 0) {
+            container.innerHTML = `<div class="empty-state">🎉 Отлично! Нет треков на модерации</div>`;
+            return;
+        }
+        
+        container.innerHTML = pendingTracks.map(track => `
+            <div class="track-item">
+                <div class="track-info">
+                    <div class="track-title">${escapeHtml(track.title)}</div>
+                    <div class="track-artist">${escapeHtml(track.artist)}</div>
+                    <div class="track-meta">
+                        🎭 ${escapeHtml(track.genre)} | 👤 ${escapeHtml(track.username)} | 
+                        📅 ${new Date(track.uploadDate).toLocaleString()}
+                    </div>
+                </div>
+                <div class="track-actions">
+                    <button class="btn-play" onclick="playTrack('${track.id}')">🎵 Прослушать</button>
+                    <button class="btn-approve" onclick="approveTrack('${track.id}')">✅ Одобрить</button>
+                    <button class="btn-reject" onclick="showRejectForm('${track.id}')">❌ Отклонить</button>
+                </div>
+                <div id="reject-form-${track.id}" class="reject-reason" style="display: none;">
+                    <input type="text" id="reject-reason-${track.id}" placeholder="Причина отклонения">
+                    <button onclick="submitReject('${track.id}')">Отправить</button>
+                    <button onclick="showRejectForm('${track.id}')">Отмена</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.textContent = message;
+        notification.style.cssText = `
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: ${type === 'success' ? '#27ae60' : '#e74c3c'};
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        `;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    function checkPassword() {
+        const password = document.getElementById('passwordInput').value;
+        if (password === MODERATION_PASSWORD) {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('moderationPanel').style.display = 'block';
+            loadTracks();
+        } else {
+            document.getElementById('errorMsg').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('errorMsg').style.display = 'none';
+            }, 2000);
+        }
+    }
+    
+    function logout() {
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('moderationPanel').style.display = 'none';
+        document.getElementById('passwordInput').value = '';
+    }
+    
+    loadTracks();
+</script>
+</body>
+</html>
